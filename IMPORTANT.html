@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AmpPark — Power Up Your Journey (Fixed)</title>
+<meta name="theme-color" content="#021020"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{--bg:#08121a;--card:rgba(255,255,255,0.04);--muted:#9aa7b6;--accent:#00d0b8;--accent2:#4cc9ff;--radius:14px;--text:#e6eef6}
+:root.light{--bg:#f3fbff;--card:#ffffff;--muted:#6b7280;--accent:#00bfa6;--accent2:#06b6d4;--text:#071024}
+*{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+html,body{height:100%;margin:0;background:linear-gradient(120deg,var(--bg),#022a30);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* Intro cinematic */
+#intro-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(120deg,#001018 0%, #00303a 70%);z-index:100000;overflow:hidden}
+.intro-inner{max-width:860px;text-align:center;color:rgba(255,255,255,0.98);padding:28px}
+.intro-title{font-size:28px;font-weight:800;margin-bottom:8px;letter-spacing:0.4px}
+.intro-sub{color:rgba(255,255,255,0.75);margin-bottom:18px}
+.car-outline{position:relative;width:520px;height:150px;margin:18px auto 8px;filter:drop-shadow(0 18px 40px rgba(0,192,180,0.18));pointer-events:none}
+.car-outline svg{width:100%;height:100%;display:block;animation:carFloat 5s ease-in-out infinite}
+@keyframes carFloat{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+.car-trail{position:absolute;inset:auto 0 18px 0;height:12px;background:linear-gradient(90deg,rgba(0,208,184,0.18),transparent);border-radius:6px;opacity:.9;pointer-events:none}
+
+/* audio toggle */
+#audioToggle{position:fixed;right:18px;top:18px;z-index:100005;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);color:white;padding:8px;border-radius:10px;cursor:pointer;backdrop-filter:blur(6px)}
+
+/* fade out */
+#intro-screen.fade-out{opacity:0;transform:scale(1.02);pointer-events:none;transition:opacity .9s,transform .9s;}
+
+/* --- UNIVERSAL DARK-MODE SAFE TEXT --- */
+body, input, select, textarea, button, label, p, h1, h2, h3, h4, h5, h6 {
+    color: #287797 !important;        /* Always visible on dark background */
+}
+
+/* --- INPUT FIELDS FIX --- */
+input, select, textarea {
+    background: #eae4e4 !important;   /* Visible dark background */
+    color: #011a1b !important;        /* Neon blue text */
+    border: 1px solid #05191a !important;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+/* --- PLACEHOLDER TEXT (so it’s visible too) --- */
+input::placeholder,
+textarea::placeholder {
+    color: #010e10 !important; 
+    opacity: 1 !important;
+}
+
+/* --- BUTTONS FIX --- */
+button {
+    background: #248282 !important;
+    color: #00111a !important;
+    font-weight: 700;
+    border-radius: 8px;
+    padding: 10px 15px;
+    border: none;
+}
+
+/* --- FOR ANY FORM LABELS --- */
+label {
+    color: #177b96 !important;
+    font-weight: 600;
+}
+
+/* Header */
+header{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 30px rgba(0,0,0,0.6);z-index:1002;border:1px solid rgba(255,255,255,0.04)}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#001}
+.controls{display:flex;gap:8px;align-items:center}
+.small{font-size:12px;color:var(--muted)}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#002;padding:8px 12px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(76,201,255,0.12)}
+
+/* hero */
+.hero-wrap{min-height:34vh;display:flex;align-items:center;justify-content:center;padding:36px 12px;background:linear-gradient(180deg,#042532 0%, #072b31 60%);position:relative;overflow:hidden;margin-top:72px;z-index:1}
+.hero-content{max-width:900px;text-align:center;z-index:3;color:var(--text);pointer-events:auto}
+.hero-title{font-size:32px;font-weight:800;margin:8px 0;color:var(--text)}
+.hero-sub{color:var(--muted);max-width:720px;margin:8px auto}
+.hero-ctas{display:flex;gap:12px;justify-content:center;margin-top:12px}
+.hero-feats{display:flex;gap:12px;justify-content:center;margin-top:12px;color:var(--muted)}
+
+/* EV car animation (replaces old loop-car) */
+.ev-car{position:absolute;left:-120%;bottom:8px;width:680px;height:160px;animation:evDrive 9s linear infinite;opacity:.98;filter:drop-shadow(0 20px 80px rgba(176, 34, 34, 0.45));z-index:2;pointer-events:none;transform-origin:center center}
+@keyframes evDrive{0%{transform:translateX(140%)}100%{transform:translateX(-160%)}}
+
+/* main layout */
+main{max-width:1200px;margin:28px auto;padding:12px;z-index:2;position:relative}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.card{background:var(--card);border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+.map-area{height:520px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.04);position:relative;z-index:1}
+#map{width:100%;height:100%;display:block}
+
+/* filters */
+.filter-wrap{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(4,60,66,0.03), rgba(4,60,66,0.02));border:1px solid rgba(76,201,255,0.06)}
+.filter-row{display:flex;gap:8px}
+
+/* profile panel */
+.profile-panel{
+  position:fixed;
+  right:-440px;
+  top:0;
+  height:100%;
+  width:440px;
+  background:#ffffff;
+  color:#001;
+  backdrop-filter:none;
+  box-shadow:-20px 0 60px rgba(0,0,0,0.12);
+  border-left:1px solid rgba(0,0,0,0.06);
+  transition:right .36s;
+  z-index:1003;
+  padding:22px;
+  overflow:auto;
+}
+
+.profile-panel.open{right:0}
+
+/* sections */
+.section{display:none}
+.section.active{display:block}
+
+/* auth overlay - glass blur card */
+#auth-overlay{position:fixed;inset:0;background:linear-gradient(120deg, rgba(0,0,0,0.45), rgba(0,0,0,0.6));display:none;align-items:center;justify-content:center;z-index:100004;padding:20px}
+#auth-overlay.open{display:flex}
+.auth-card{
+  width:440px;
+  background:#ffffff;
+  color:#001;
+  padding:26px;
+  border-radius:18px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.12);
+  border:1px solid rgba(0,0,0,0.06);
+  backdrop-filter:none;
+  transform:translateY(20px);
+  opacity:0;
+  animation:cardIn .45s forwards;
+}
+
+@keyframes cardIn{to{transform:none;opacity:1}}
+.auth-tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab-btn{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;background:transparent;color:var(--text)}
+.tab-btn.active{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#001;border:none}
+
+/* input style - improved visibility */
+.input{
+  padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);outline:none;background:rgba(255,255,255,0.04);color:var(--text);width:100%;
+  transition:box-shadow .18s, border-color .18s, background .18s;
+}
+.input::placeholder{color:rgba(20, 1, 1, 0.55)}
+.input:focus{box-shadow:0 8px 28px rgba(0,0,0,0.35);border-color:var(--accent);background:rgba(255,255,255,0.06)}
+
+:root.light .input{background:#fff;color:var(--text);border:1px solid rgba(7,16,36,0.06)}
+:root.light .input::placeholder{color:#010b17}
+
+/* small helper classes */
+.field{display:flex;flex-direction:column;margin-bottom:10px}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.otp-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.otp-input{width:50px;padding:12px;text-align:center;font-size:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+.error{color:#ff7b7b;font-size:13px;margin-top:6px}
+
+/* modal */
+.modal-card{
+  position:fixed;
+  left:50%;
+  top:50%;
+  transform:translate(-50%, -50%);
+  width:520px;
+  background:#ded8d8;
+  color:#001;
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.12);
+  z-index:100005;
+  display:none;
+  border:1px solid rgba(0,0,0,0.06);
+}
+
+.modal-card.open{display:block}
+
+/* toast */
+#toastArea{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:100006}
+
+/* responsive */
+@media(max-width:880px){.layout{grid-template-columns:1fr}.auth-card{width:92%}.hero-title{font-size:24px}.ev-car{width:360px;height:90px}}
+</style>
+</head>
+<body>
+
+<!-- Intro cinematic -->
+<div id="intro-screen" role="status" aria-live="polite">
+  <div class="intro-inner">
+    <div class="intro-title">AmpPark — EV Charging</div>
+    <div class="intro-sub">Powering Up Your Journey...</div>
+    <div class="car-outline" aria-hidden="true">
+      <svg viewBox="0 0 800 220" xmlns="http://www.w3.org/2000/svg" fill="none">
+        <defs><linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#00d0b8"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs>
+        <g stroke="url(#gA)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.98">
+          <path d="M60 140 C140 90, 260 80, 380 80 L520 80 C620 80,700 100,760 140" stroke-opacity="0.12"/>
+          <path d="M80 140 C160 100,260 92,380 92 L500 92 C580 92,680 110,760 140" stroke-opacity="0.25"/>
+          <path d="M120 140 L200 140 L240 110 L500 110 L540 140 L700 140" stroke-opacity="1"/>
+          <circle cx="220" cy="152" r="18" fill="rgba(76,201,255,0.12)"/><circle cx="560" cy="152" r="18" fill="rgba(76,201,255,0.12)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="car-trail"></div>
+    <button id="audioToggle" aria-pressed="false">🔈 Mute</button>
+  </div>
+</div>
+
+<!-- Auth overlay -->
+<div id="auth-overlay" aria-hidden="true">
+  <div class="auth-card" role="dialog" aria-modal="true" aria-label="Authentication">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-weight:800">Welcome</div>
+      <div><button id="closeAuth" class="tab-btn" type="button">✕</button></div>
+    </div>
+    <div class="auth-tabs" role="tablist" aria-label="Auth tabs">
+      <button id="tabLogin" class="tab-btn active" role="tab" type="button">Login</button>
+      <button id="tabRegister" class="tab-btn" role="tab" type="button">Register</button>
+    </div>
+
+    <div id="loginForm">
+      <div class="field"><label>Email or username</label><input id="loginEmail" class="input" type="text" autocomplete="username" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="••••••"></div>
+      <div id="loginError" class="error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button id="openRegisterBtn" class="tab-btn" type="button">Create account</button>
+        <button id="doLoginBtn" class="btn" type="button">Login</button>
+      </div>
+    </div>
+
+    <div id="registerForm" style="display:none">
+      <div class="field"><label>Full name</label><input id="regName" class="input" type="text" placeholder="Your name"></div>
+      <div class="field"><label>Email</label><input id="regEmail" class="input" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="regPassword" class="input" type="password" placeholder="Choose a password"></div>
+      <div class="field"><label>Mobile number (for OTP)</label><input id="regMobile" class="input" type="tel" placeholder="+91xxxxxxxxxx"></div>
+      <div id="regError" class="error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button id="backToLoginBtn" class="tab-btn" type="button">Back</button>
+        <button id="doRegisterBtn" class="btn" type="button">Send OTP</button>
+      </div>
+    </div>
+
+    <div id="otpForm" style="display:none">
+      <div class="field"><label>Enter verification code</label>
+        <div class="otp-row">
+          <input maxlength="1" class="otp-input" id="o1" inputmode="numeric"><input maxlength="1" class="otp-input" id="o2" inputmode="numeric"><input maxlength="1" class="otp-input" id="o3" inputmode="numeric"><input maxlength="1" class="otp-input" id="o4" inputmode="numeric">
+        </div>
+      </div>
+      <div id="otpError" class="error" style="display:none"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button id="resendBtn" class="tab-btn" type="button">Resend</button>
+        <button id="verifyOtpBtn" class="btn" type="button">Verify & Create</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="brand">
+    <div class="logo">⚡</div>
+    <div>
+      <div style="font-weight:700">AmpPark</div>
+      <div class="small">Power Up Your Journey</div>
+    </div>
+  </div>
+  <div class="controls" role="navigation" aria-label="Main controls">
+    <div class="small" id="userDisplay">Guest</div>
+    <button id="openAuthBtn" class="btn" type="button">Get started</button>
+    <button id="createAccountBtn" class="btn ghost" type="button">Create account</button>
+    <button id="profileBtn" class="btn ghost" type="button">Profile</button>
+    <button id="logoutBtn" class="btn ghost" style="display:none" type="button">Logout</button>
+    <button id="themeToggle" class="btn ghost" title="Toggle theme" type="button">🌗</button>
+  </div>
+</header>
+
+<!-- Hero main (after intro) -->
+<section class="hero-wrap" id="hero" aria-hidden="false" style="display:none">
+  <div class="hero-content">
+    <div class="hero-title">AmpPark — EV charging</div>
+    <div class="hero-sub">Power Up Your Journey<br>Smart, seamless, and sustainable EV charging — find stations, reserve slots, and start charging with confidence.</div>
+    <div class="hero-ctas">
+      <button id="heroGetStarted" class="btn" type="button">Get started</button>
+      <button id="heroCreate" class="btn ghost" type="button">Create account</button>
+    </div>
+    <div class="hero-feats">
+      <div class="small">⚡ Real-time availability</div>
+      <div class="small">🗺️ Map-first experience</div>
+      <div class="small">🔐 Secure mock payments</div>
+    </div>
+  </div>
+
+  <!-- Matte-black Cyber EV (inline SVG "realistic-ish" look) -->
+  <div class="ev-car" aria-hidden="true" title="Futuristic EV">
+    <!-- A stylized, high-detail inline SVG representing a matte-black EV.
+         This is designed to look like a high-quality mock "realistic" vehicle
+         while remaining fully inline and offline-friendly. -->
+    <svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Matte black EV car">
+      <defs>
+        <linearGradient id="matte" x1="0" x2="1">
+          <stop offset="0" stop-color="#0b0b0c"/>
+          <stop offset="1" stop-color="#1a1a1c"/>
+        </linearGradient>
+        <linearGradient id="glass" x1="0" x2="1">
+          <stop offset="0" stop-color="#0d1820" stop-opacity="0.9"/>
+          <stop offset="1" stop-color="#24303a" stop-opacity="0.95"/>
+        </linearGradient>
+        <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+          <feDropShadow dx="0" dy="18" stdDeviation="30" flood-color="#000" flood-opacity="0.55"/>
+        </filter>
+      </defs>
+
+      <!-- shadow -->
+      <ellipse cx="540" cy="260" rx="320" ry="34" fill="rgba(0,0,0,0.55)" filter="url(#softShadow)"/>
+
+      <!-- car body -->
+      <g transform="translate(40,20)">
+        <path d="M80 160 C140 110,230 100,320 100 L640 100 C760 100,880 130,920 160 L930 185 L920 210 L200 210 L120 200 L90 185 Z"
+          fill="url(#matte)" stroke="#0b0b0c" stroke-width="1" />
+
+        <!-- highlights -->
+        <path d="M110 150 C180 120,260 115,340 115 L645 115 C755 115,860 140,905 165"
+          stroke="rgba(255,255,255,0.04)" stroke-width="10" fill="none" stroke-linecap="round"/>
+
+        <!-- windows -->
+        <path d="M350 105 C420 90,520 90,620 105 C675 115,710 140,730 160 L585 160 C520 110,420 110,350 125 Z"
+          fill="url(#glass)" />
+
+        <!-- wheels -->
+        <g transform="translate(200,195)">
+          <circle cx="0" cy="0" r="30" fill="#050505" />
+          <circle cx="0" cy="0" r="18" fill="#1b1b1c" stroke="#333" stroke-width="4"/>
+        </g>
+        <g transform="translate(700,195)">
+          <circle cx="0" cy="0" r="30" fill="#050505" />
+          <circle cx="0" cy="0" r="18" fill="#1b1b1c" stroke="#333" stroke-width="4"/>
+        </g>
+
+        <!-- ambient rim glows -->
+        <g opacity="0.06" transform="translate(0,0)">
+          <path d="M60 170 C160 120,260 110,360 110 L660 110 C760 110,860 140,930 180" fill="none" stroke="#00d0b8" stroke-width="12" stroke-linecap="round"/>
+        </g>
+
+        <!-- subtle badges -->
+        <rect x="620" y="135" width="24" height="8" rx="2" fill="#0f0f10" opacity="0.8"/>
+        <rect x="640" y="135" width="24" height="8" rx="2" fill="#0f0f10" opacity="0.6"/>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- Main content -->
+<main style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div style="display:flex;gap:12px;align-items:center"><div class="small">Map-first EV charging experience</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" type="button" onclick="showSection('map')">Map</button>
+      <button class="btn ghost" type="button" onclick="showSection('booking')">Booking</button>
+      <button class="btn ghost" type="button" onclick="showSection('payment')">Payment</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card filter-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--accent)">Find Chargers</strong><div class="small">Live</div></div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <input id="filterSearch" placeholder="Search station or city" class="input"/>
+          <button id="clearBtn" class="btn ghost" type="button">Clear</button>
+        </div>
+        <div class="filter-row" style="margin-top:8px">
+          <select id="filterConnector" class="input"><option value="">Any connector</option><option>Type 2</option><option>CCS</option><option>CHAdeMO</option><option>GB/T</option></select>
+          <select id="filterMinKW" class="input"><option value="">Min kW</option><option value="7">7+</option><option value="11">11+</option><option value="22">22+</option><option value="50">50+</option><option value="100">100+</option></select>
+        </div>
+        <div class="filter-row" style="margin-top:8px">
+          <select id="filterDistance" class="input"><option value="">Any distance</option><option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option></select>
+          <select id="filterRating" class="input"><option value="">Min rating</option><option value="3">3+</option><option value="4">4+</option><option value="4.5">4.5+</option></select>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div style="display:flex;gap:8px"><button class="btn" id="applyFiltersBtn" type="button">Apply</button><button class="btn ghost" id="resetFiltersBtn" type="button">Reset</button></div>
+          <div class="small">Results: <strong id="countNum">0</strong></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><strong>Profile</strong><div class="small">Points: <strong id="points">0</strong></div></div>
+        <div style="margin-top:8px" id="profileArea"><div class="small">Not signed in</div></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="openProfilePanel" type="button">Open Dashboard</button><button class="btn ghost" id="openBookingsBtn" type="button">My Bookings</button></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <strong>Quick Vehicle Check</strong>
+        <div class="small">Enter VIN (mock)</div>
+        <input id="vinInput" placeholder="KA01EV1234" class="input" style="margin-top:8px"/>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" onclick="fetchVehicle()">Fetch</button><button class="btn ghost" type="button" onclick="saveFavoriteVIN()">Save</button></div>
+        <div id="vehicleInfo" class="small" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div id="mapSection" class="section active">
+        <div class="card map-area" id="mapCard"><div id="map"></div></div>
+        <div class="card" style="margin-top:12px"><strong>Nearby Stations</strong><div class="stations" id="stationsList"></div></div>
+      </div>
+
+      <div id="bookingSection" class="section" style="margin-top:12px;display:none">
+        <div class="card">
+          <h3>Booking</h3>
+          <div id="bookingFlow">
+            <div class="small">Select a station from the list to start booking.</div>
+            <div id="selectedBookingCard" class="hidden" style="margin-top:12px"></div>
+            <div style="margin-top:12px" id="bookingFormArea"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="paymentSection" class="section" style="margin-top:12px;display:none">
+        <div class="card"><h3>Payment Summary</h3><div id="paymentSummary" class="small">No payment in progress</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Profile panel -->
+<div id="profilePanel" class="profile-panel" aria-hidden="true">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><h3 id="panelName">Profile</h3><div class="small" id="panelEmail"></div></div>
+    <div><button id="closeProfilePanel" class="btn ghost" type="button">Close</button></div>
+  </div>
+  <div style="margin-top:12px">
+    <label class="small">Display name</label><input id="profileName" class="input" style="width:100%;margin-top:6px"/>
+    <label class="small" style="margin-top:8px">Email</label><input id="profileEmail" class="input" style="width:100%;margin-top:6px"/>
+    <label class="small" style="margin-top:8px">Preferred connector</label><select id="profileConnector" class="input" style="width:100%;margin-top:6px"><option>Type 2</option><option>CCS</option><option>CHAdeMO</option><option>GB/T</option></select>
+    <label class="small" style="margin-top:8px">Vehicle (model)</label><input id="profileVehicle" class="input" style="width:100%;margin-top:6px"/>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="saveProfileBtn" type="button">Save</button><button class="btn ghost" id="closeProfileBtn" type="button">Close</button></div>
+  </div>
+  <div style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>My Bookings</strong><div class="small"><button id="downloadBookingsBtn" class="btn ghost" type="button">Download CSV</button></div></div><div id="panelBookings" style="margin-top:8px"></div></div>
+</div>
+
+<!-- Booking modal -->
+<div id="bookingModal" class="modal-card" role="dialog" aria-modal="true" aria-label="Book slot">
+  <h3>Book Slot — <span id="modalStationName"></span></h3>
+  <label>Date</label><input id="modalDate" type="date" class="input" style="width:100%;margin-top:6px"/>
+  <label style="margin-top:8px">Choose slot</label>
+  <select id="modalSlot" class="input" style="width:100%;margin-top:6px">
+    <option value="">Select a slot</option>
+    <option>09:00 - 10:00</option>
+    <option>10:00 - 11:00</option>
+    <option>11:00 - 12:00</option>
+    <option>12:00 - 13:00</option>
+    <option>14:00 - 15:00</option>
+    <option>15:00 - 16:00</option>
+  </select>
+  <label style="margin-top:8px">Mode</label>
+  <div style="display:flex;gap:8px;margin-top:6px">
+    <button class="btn ghost" data-mode="eco" type="button" onclick="selectSmartMode('eco')">Eco</button>
+    <button class="btn ghost" data-mode="fast" type="button" onclick="selectSmartMode('fast')">Fast</button>
+    <button class="btn ghost" data-mode="scheduled" type="button" onclick="selectSmartMode('scheduled')">Scheduled</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:12px;justify-content:space-between">
+    <button class="btn" id="focusMapBtn" type="button">Focus Map</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="confirmBookingBtn" type="button">Proceed to Payment</button>
+      <button class="btn ghost" id="cancelBookingBtn" type="button">Cancel</button>
+    </div>
+  </div>
+  <div id="bookingError" class="error" style="display:none;margin-top:8px"></div>
+</div>
+
+<!-- Payment modal -->
+<div id="paymentModal" class="modal-card" role="dialog" aria-modal="true" aria-label="Payment">
+  <h3>Payment Summary</h3>
+  <div id="paymentSummaryContent" class="small" style="margin-top:8px"></div>
+  <label style="margin-top:8px">Payment mode</label>
+  <select id="paymentMode" class="input" style="width:100%;margin-top:6px"><option value="upi">UPI</option><option value="card">Card</option><option value="wallet">Wallet</option></select>
+  <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="payNowBtn" type="button">Pay (Mock)</button>
+    <button class="btn ghost" id="closePaymentBtn" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- Toast area -->
+<div id="toastArea" aria-live="polite"></div>
+
+<!-- Audio placeholder (muted by default) -->
+<audio id="introAudio" preload="auto">
+  <source src="" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+/* small helpers */
+function q(id){ return document.getElementById(id); }
+function toast(msg, ttl=3200){ const t=document.createElement('div'); t.textContent=msg; t.style.padding='10px 14px'; t.style.background='linear-gradient(90deg,var(--accent),var(--accent2))'; t.style.color='#002'; t.style.borderRadius='10px'; t.style.boxShadow='0 10px 30px rgba(0,0,0,0.4)'; t.style.marginTop='6px'; document.getElementById('toastArea').appendChild(t); setTimeout(()=> t.style.opacity='0', ttl-300); setTimeout(()=> t.remove(), ttl); }
+
+/* state */
+let users = JSON.parse(localStorage.getItem('ampUsers')||'{}');
+let sessionUser = localStorage.getItem('ampParkUser') || null;
+let map=null, markersLayer=null, mapInitialized=false;
+let stations = [
+  { id:'st1', name:'AmpPark MG Road', lat:12.9716, lon:77.5946, addr:'MG Road', plugs:4, occupied:1, pricePerKwh:18, rating:4.3, connectors:['CCS','Type 2'], kw:100, fast:true },
+  { id:'st2', name:'AmpPark Koramangala', lat:12.9352, lon:77.6245, addr:'Koramangala', plugs:6, occupied:2, pricePerKwh:15, rating:4.1, connectors:['Type 2'], kw:22, fast:false },
+  { id:'st3', name:'AmpPark Hebbal', lat:13.0358, lon:77.5970, addr:'Hebbal', plugs:3, occupied:0, pricePerKwh:20, rating:4.4, connectors:['CCS'], kw:50, fast:true },
+  { id:'st4', name:'AmpPark Whitefield', lat:12.9698, lon:77.7499, addr:'Whitefield', plugs:5, occupied:3, pricePerKwh:16, rating:4.0, connectors:['Type 2','GB/T'], kw:22, fast:false },
+  { id:'st5', name:'AmpPark Electronic City', lat:12.8391, lon:77.6770, addr:'Electronic City', plugs:4, occupied:1, pricePerKwh:22, rating:4.5, connectors:['CHAdeMO','CCS'], kw:150, fast:true },
+  { id:'st6', name:'AmpPark Yeshwanthpur', lat:13.0285, lon:77.5587, addr:'Yeshwanthpur', plugs:3, occupied:1, pricePerKwh:14, rating:3.9, connectors:['GB/T'], kw:7, fast:false },
+  { id:'st7', name:'AmpPark Airport Road', lat:12.9552, lon:77.6920, addr:'Airport Road', plugs:3, occupied:1, pricePerKwh:25, rating:4.2, connectors:['CHAdeMO','CCS'], kw:50, fast:true }
+];
+let lastFiltered = stations.slice();
+let selectedStation=null, selectedSlot=null, smartMode='eco';
+
+/* Map init */
+function initMap(){ if(typeof L==='undefined') return setTimeout(initMap,100); if(mapInitialized) return;
+  map = L.map('map',{scrollWheelZoom:false}).setView([12.9716,77.5946],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
+  renderStations(stations); updateMarkers();
+  // try geolocation
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const lat=pos.coords.latitude, lon=pos.coords.longitude;
+      const you = L.circleMarker([lat,lon],{radius:8,color:'#00ffd6',fillColor:'#00ffd6',fillOpacity:0.9}).addTo(map);
+      you.bindPopup('You are here').openPopup();
+      map.setView([lat,lon],13,{animate:true});
+    }, ()=>{ /* ignore */ });
+  }
+  map.on('moveend', ()=>{ /* ensure UI clickable after map interactions */ });
+  mapInitialized=true;
+  setTimeout(()=> { try{ map.invalidateSize(); }catch(e){} },300);
+}
+
+function updateMarkers(){ if(!map || !markersLayer) return; markersLayer.clearLayers();
+  lastFiltered.forEach(s=>{
+    const free = Math.max(0, s.plugs - (s.occupied||0));
+    const color = free===0? '#ef4444' : (free<=1? '#f59e0b' : '#10b981');
+    const html = `<div style="width:18px;height:18px;border-radius:50%;background:${color};box-shadow:0 6px 14px rgba(0,0,0,0.4)"></div>`;
+    const icon = L.divIcon({ html, className:'', iconSize:[24,24], iconAnchor:[12,12] });
+    const marker = L.marker([s.lat,s.lon], { icon }).addTo(markersLayer);
+    const popup = `<div style="font-family:Inter,system-ui"><strong>${s.name}</strong><br/><small>${s.addr}</small><div style="margin-top:6px">Free: <b>${free}</b> • ${s.kw||'--'}kW • ${s.connectors.join(', ')}</div><div style="margin-top:8px"><button onclick="selectStation('${s.id}')" style="padding:6px 8px;border-radius:8px;border:none;background:${free>0? '#06b6d4' : '#999'};color:white;cursor:pointer" type="button">Select</button></div></div>`;
+    marker.bindPopup(popup);
+  });
+}
+
+/* Stations list */
+function renderStations(list){ const el=q('stationsList'); el.innerHTML=''; list.forEach(s=>{
+  const free=Math.max(0,s.plugs-(s.occupied||0));
+  const node=document.createElement('div'); node.style.display='flex'; node.style.gap='12px'; node.style.padding='12px'; node.style.borderRadius='12px'; node.style.cursor='pointer';
+  node.innerHTML=`<div style="width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center">${s.fast?'⚡':'🔌'}</div>
+    <div style="flex:1"><div style="display:flex;justify-content:space-between"><strong>${s.name}</strong><span class="small">₹${s.pricePerKwh}/kWh</span></div><div class="small">${s.addr}</div><div style="margin-top:8px" class="small">Free: <strong>${free}</strong> • ${s.kw||'--'} kW • ⭐ ${s.rating}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" type="button" onclick="selectStation('${s.id}')">Select</button></div></div>`;
+  el.appendChild(node);
+}); q('countNum').textContent=list.length; lastFiltered=list.slice(); if(mapInitialized) updateMarkers(); }
+
+/* Filters */
+function applyFilters(){ const qv=(q('filterSearch').value||'').toLowerCase().trim(); const connector=q('filterConnector').value; const minKW=parseInt(q('filterMinKW').value)||0; const maxDistance=parseFloat(q('filterDistance').value)||0; const minRating=parseFloat(q('filterRating').value)||0; const center=map?map.getCenter():{lat:12.9716,lng:77.5946};
+  const filtered=stations.filter(s=>{ const matchesQ=qv?(s.name.toLowerCase().includes(qv)||s.addr.toLowerCase().includes(qv)):true; const matchesConnector=connector?(s.connectors && s.connectors.includes(connector)):true; const matchesKW=s.kw>=minKW; const matchesRating=s.rating>=minRating; const distOk=maxDistance?(distanceBetween(center.lat,center.lng,s.lat,s.lon)<=maxDistance):true; return matchesQ && matchesConnector && matchesKW && matchesRating && distOk; });
+  renderStations(filtered); }
+function resetFilters(){ q('filterSearch').value=''; q('filterConnector').value=''; q('filterMinKW').value=''; q('filterDistance').value=''; q('filterRating').value=''; applyFilters(); }
+function distanceBetween(lat1,lon1,lat2,lon2){ const R=6371; const dLat=(lat2-lat1)*Math.PI/180; const dLon=(lon2-lon1)*Math.PI/180; const a=Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2; return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); }
+
+/* Section switching (fixed missing function) */
+function showSection(id){
+  ['map','booking','payment'].forEach(k=>{
+    const s=q(k+'Section');
+    if(!s) return;
+    if(k===id){
+      s.style.display='block';
+      s.classList.add('active');
+    } else {
+      s.style.display='none';
+      s.classList.remove('active');
+    }
+  });
+  // scroll into view if switching away from top
+  try{ const mainTop = document.querySelector('main').offsetTop; window.scrollTo({ top: mainTop-60, behavior:'smooth' }); }catch(e){}
+}
+
+/* Selection & booking */
+function selectStation(id){ const s=stations.find(x=>x.id===id); if(!s) return; selectedStation=s; showSection('booking'); const sel=q('selectedBookingCard'); sel.classList.remove('hidden'); sel.innerHTML=`<div style="display:flex;gap:12px;align-items:center"><div style="width:120px;height:80px;background:#0b2430;border-radius:8px"></div><div style="flex:1"><div style="font-weight:700">${s.name}</div><div class="small">${s.addr}</div><div style="margin-top:8px" class="small">Price: ₹${s.pricePerKwh}/kWh • ${s.kw||'--'} kW • Rating: ${s.rating}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" type="button" onclick="openBooking('${s.id}')">Book Slot</button><button class="btn ghost" type="button" onclick="focusMapOnSelected()">Focus Map</button></div></div></div>`; if(map) map.setView([s.lat,s.lon],14,{animate:true}); }
+
+/* Booking modal */
+function openBooking(id){ const s=stations.find(x=>x.id===id); if(!s) return; if(!sessionUser){ toast('Please login to book a slot.'); openAuth(); return; } selectedStation=s; q('modalStationName').textContent=s.name; q('modalDate').value=''; q('modalSlot').value=''; q('bookingError').style.display='none'; q('bookingModal').classList.add('open'); }
+q('cancelBookingBtn').addEventListener('click', ()=> q('bookingModal').classList.remove('open'));
+function selectSmartMode(mode){ smartMode=mode; toast('Smart mode: '+mode); }
+q('focusMapBtn').addEventListener('click', ()=> focusMapOnSelected());
+function focusMapOnSelected(){ if(!selectedStation||!map) return; const rect=q('mapCard').getBoundingClientRect(); window.scrollTo({ top: window.scrollY + rect.top - 80, behavior:'smooth'}); map.setView([selectedStation.lat,selectedStation.lon],14,{animate:true}); toast('Focused map on '+ (selectedStation.name || 'station')); }
+
+/* Confirm booking -> payment */
+q('confirmBookingBtn').addEventListener('click', (event)=>{ const date=q('modalDate').value; const slot=q('modalSlot').value; if(!date||!slot){ q('bookingError').style.display='block'; q('bookingError').textContent='Please select date and slot.'; return; } q('bookingError').style.display='none'; selectedSlot=slot; const estkWh=20; const estCost=selectedStation.pricePerKwh * estkWh; q('paymentSummaryContent').innerHTML=`<div style="color:#000;"><div><strong>Station:</strong> ${selectedStation.name}</div><div><strong>Date:</strong> ${date}</div><div><strong>Slot:</strong> ${slot}</div><div><strong>Mode:</strong> ${smartMode}</div><div style="margin-top:6px"><strong>Estimated kWh:</strong> ${estkWh} kWh</div><div><strong>Estimated cost:</strong> ₹${estCost.toFixed(2)}</div>`; window._pendingPayment={station:selectedStation,date,slot,mode:smartMode,kwh:estkWh,cost:estCost}; q('bookingModal').classList.remove('open'); q('paymentModal').classList.add('open'); showSection('payment'); });
+
+/* Payment handling */
+q('closePaymentBtn').addEventListener('click', ()=> q('paymentModal').classList.remove('open'));
+q('payNowBtn').addEventListener('click', ()=>{ const pay=window._pendingPayment; if(!pay){ toast('Nothing to pay'); return; } if(!sessionUser){ toast('Please login to pay'); openAuth(); return; } const b={id:'bk_'+Date.now(),station:pay.station.id,stationName:pay.station.name,date:pay.date,slot:pay.slot,user:sessionUser,mode:pay.mode,kwh:pay.kwh,cost:pay.cost}; users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); users[sessionUser].bookings=users[sessionUser].bookings||[]; users[sessionUser].bookings.push(b); localStorage.setItem('ampUsers',JSON.stringify(users)); const lines=['AmpPark — Payment Receipt (Demo)','Booking ID: '+b.id,'Station: '+b.stationName,'Date: '+b.date,'Slot: '+b.slot,'Mode: '+b.mode,`Energy: ${b.kwh} kWh`,`Amount: ₹${b.cost.toFixed(2)}`,'Thank you for using AmpPark (demo)']; const blob=new Blob([lines.join('\n')],{type:'text/plain'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`receipt_${b.id}.txt`; a.click(); URL.revokeObjectURL(url); toast('Payment successful. Receipt downloaded.'); q('paymentModal').classList.remove('open'); const pts=Number(localStorage.getItem('points')||0)+(pay.mode==='eco'?7:5); localStorage.setItem('points',String(pts)); q('points').textContent=pts; renderProfilePanel(); window._pendingPayment=null; });
+
+/* Auth UI */
+const authOverlay=q('auth-overlay');
+function openAuth(){ if(sessionUser){ toast('You are already logged in.'); return; } authOverlay.classList.add('open'); authOverlay.setAttribute('aria-hidden','false'); try{ q('loginEmail').focus(); }catch(e){} }
+function closeAuth(){ /* fixed typo here */ authOverlay.classList.remove('open'); authOverlay.setAttribute('aria-hidden','true'); }
+q('openAuthBtn').addEventListener('click', openAuth);
+q('createAccountBtn').addEventListener('click', ()=>{ q('tabRegister').click(); openAuth(); });
+q('closeAuth').addEventListener('click', closeAuth);
+
+/* Tabs */
+q('tabLogin').addEventListener('click', ()=>{ q('tabLogin').classList.add('active'); q('tabRegister').classList.remove('active'); q('loginForm').style.display='block'; q('registerForm').style.display='none'; q('otpForm').style.display='none'; });
+q('tabRegister').addEventListener('click', ()=>{ q('tabRegister').classList.add('active'); q('tabLogin').classList.remove('active'); q('loginForm').style.display='none'; q('registerForm').style.display='block'; q('otpForm').style.display='none'; });
+q('openRegisterBtn').addEventListener('click', ()=>{ q('tabRegister').click(); });
+q('backToLoginBtn').addEventListener('click', ()=> q('tabLogin').click());
+
+/* Login */
+q('doLoginBtn').addEventListener('click', ()=>{ const id=(q('loginEmail').value||'').trim(); const pass=(q('loginPassword').value||'').trim(); if(!id||!pass){ q('loginError').style.display='block'; q('loginError').textContent='Enter username/email and password.'; return; } users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); if(!users[id]){ q('loginError').style.display='block'; q('loginError').textContent='User not found. Please register.'; return; } if(users[id].pass!==pass){ q('loginError').style.display='block'; q('loginError').textContent='Incorrect password. Please try again.'; return; } q('loginError').style.display='none'; sessionUser=id; localStorage.setItem('ampParkUser',id); q('userDisplay').textContent=id; closeAuth(); toast('Welcome back, '+id); q('logoutBtn').style.display='inline-block'; initMap(); setTimeout(()=>{ try{ if(window.myMap) window.myMap.invalidateSize(true); }catch(e){} },300); });
+
+/* Register -> OTP */
+q('doRegisterBtn').addEventListener('click', ()=>{ const name=(q('regName').value||'').trim(); const email=(q('regEmail').value||'').trim(); const pass=(q('regPassword').value||'').trim(); const mobile=(q('regMobile').value||'').trim(); if(!name||!email||!pass||!mobile){ q('regError').style.display='block'; q('regError').textContent='All fields are required.'; return; } q('regError').style.display='none'; const pending={name,email,pass,mobile}; sessionStorage.setItem('amp_pending',JSON.stringify(pending)); const otp=String(Math.floor(1000+Math.random()*9000)); sessionStorage.setItem('amp_otp',otp); q('registerForm').style.display='none'; q('loginForm').style.display='none'; q('otpForm').style.display='block'; q('o1').value=''; q('o2').value=''; q('o3').value=''; q('o4').value=''; try{ q('o1').focus(); }catch(e){} toast('Mock OTP sent: '+otp+' (demo)'); });
+
+q('verifyOtpBtn').addEventListener('click', ()=>{ const entered=(q('o1').value||'')+(q('o2').value||'')+(q('o3').value||'')+(q('o4').value||''); const otp=sessionStorage.getItem('amp_otp'); if(entered!==otp){ q('otpError').style.display='block'; q('otpError').textContent='Incorrect code. Please try again.'; return; } q('otpError').style.display='none'; const pending=JSON.parse(sessionStorage.getItem('amp_pending')||'{}'); const id=pending.email||pending.name; users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); users[id]={pass:pending.pass,profile:{name:pending.name,email:pending.email,mobile:pending.mobile},wallet:50,bookings:[]}; localStorage.setItem('ampUsers',JSON.stringify(users)); sessionStorage.removeItem('amp_pending'); sessionStorage.removeItem('amp_otp'); sessionUser=id; localStorage.setItem('ampParkUser',id); q('userDisplay').textContent=id; closeAuth(); toast('Registration complete — welcome '+(pending.name||id)); q('logoutBtn').style.display='inline-block'; initMap(); setTimeout(()=>{ try{ if(window.myMap) window.myMap.invalidateSize(true); }catch(e){} },300); });
+q('resendBtn').addEventListener('click', ()=>{ const otp=String(Math.floor(1000+Math.random()*9000)); sessionStorage.setItem('amp_otp',otp); toast('Mock OTP resent: '+otp+' (demo)'); });
+
+/* OTP input auto-advance */
+['o1','o2','o3','o4'].forEach((id,i)=>{ const el=q(id); if(!el) return; el.addEventListener('input', ()=>{ if(el.value.length>0 && i<3) q(['o1','o2','o3','o4'][i+1]).focus(); }); el.addEventListener('keydown',(e)=>{ if(e.key==='Backspace' && el.value==='' && i>0) q(['o1','o2','o3','o4'][i-1]).focus(); }); });
+
+/* Profile panel */
+q('profileBtn').addEventListener('click', ()=>{ q('profilePanel').classList.toggle('open'); renderProfilePanel(); });
+q('openProfilePanel').addEventListener('click', ()=>{ q('profilePanel').classList.add('open'); renderProfilePanel(); });
+q('closeProfilePanel').addEventListener('click', ()=> q('profilePanel').classList.remove('open'));
+q('closeProfileBtn').addEventListener('click', ()=> q('profilePanel').classList.remove('open'));
+
+function renderProfilePanel(){ if(!sessionUser){ q('panelName').textContent='Profile (guest)'; q('panelEmail').textContent=''; q('panelBookings').innerHTML='<div class=\"small\">Login to see bookings</div>'; q('logoutBtn').style.display='none'; return; } users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); const u=users[sessionUser]||{profile:{name:sessionUser}}; q('panelName').textContent=u.profile.name||sessionUser; q('panelEmail').textContent=u.profile.email||''; q('profileName').value=u.profile.name||sessionUser; q('profileEmail').value=u.profile.email||''; q('profileConnector').value=u.profile.connector||''; q('profileVehicle').value=u.profile.vehicle||''; const bks=u.bookings||[]; const el=q('panelBookings'); el.innerHTML=''; if(!bks.length) el.innerHTML='<div class=\"small\">No bookings yet</div>'; else bks.slice().reverse().forEach(b=>{ const d=document.createElement('div'); d.style.borderTop='1px dashed rgba(255,255,255,0.04)'; d.style.paddingTop='8px'; d.style.marginTop='8px'; d.innerHTML=`<div><strong>${b.stationName}</strong> • ${b.date}</div><div class=\"small\">${b.slot} • ₹${b.cost.toFixed(2)}</div>`; el.appendChild(d); }); q('logoutBtn').style.display='inline-block'; }
+q('saveProfileBtn').addEventListener('click', ()=>{ if(!sessionUser) return openAuth(); users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); users[sessionUser].profile.name=q('profileName').value.trim()||sessionUser; users[sessionUser].profile.email=q('profileEmail').value.trim()||''; users[sessionUser].profile.connector=q('profileConnector').value||''; users[sessionUser].profile.vehicle=q('profileVehicle').value||''; localStorage.setItem('ampUsers',JSON.stringify(users)); renderProfilePanel(); toast('Profile saved'); });
+q('downloadBookingsBtn').addEventListener('click', ()=>{ if(!sessionUser){ openAuth(); return; } users=JSON.parse(localStorage.getItem('ampUsers')||'{}'); const bks=users[sessionUser].bookings||[]; const rows=['id,station,date,slot,cost']; bks.forEach(b=> rows.push([b.id,b.stationName,b.date,b.slot,b.cost].join(','))); const blob=new Blob([rows.join('\n')],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='bookings.csv'; a.click(); URL.revokeObjectURL(url); });
+
+/* Logout */
+q('logoutBtn').addEventListener('click', ()=>{ sessionUser=null; localStorage.removeItem('ampParkUser'); q('userDisplay').textContent='Guest'; q('logoutBtn').style.display='none'; renderProfilePanel(); toast('Logged out'); });
+
+/* Theme toggle */
+const themeToggle=q('themeToggle'); themeToggle.addEventListener('click', ()=>{ if(document.documentElement.classList.contains('light')){ document.documentElement.classList.remove('light'); localStorage.removeItem('theme'); themeToggle.textContent='🌗'; } else { document.documentElement.classList.add('light'); localStorage.setItem('theme','light'); themeToggle.textContent='☀️'; } });
+
+/* VIN helpers */
+function fetchVehicle(){ const vin=q('vinInput').value.trim().toUpperCase(); if(!vin) return alert('Enter VIN'); const known={'KA01EV1234':72,'MH12EV5678':45,'DL05EV2468':88}; const battery=known[vin]??Math.floor(Math.random()*60)+20; const isEV=vin.includes('EV')||battery>30; q('vehicleInfo').innerHTML=`${vin} — ${isEV?'EV':'Non-EV'} — Battery: ${battery}%`; }
+function saveFavoriteVIN(){ const vin=q('vinInput').value.trim(); if(!vin) return alert('Enter VIN'); let favs=JSON.parse(localStorage.getItem('favVIN')||'[]'); favs.push(vin); localStorage.setItem('favVIN',JSON.stringify(favs)); toast('Saved VIN'); }
+
+/* Init and transitions */
+window.addEventListener('load', ()=>{
+  const intro=q('intro-screen'); const hero=q('hero'); const main=document.querySelector('main'); const audio=q('introAudio');
+  if(audio){ audio.muted=true; }
+  q('audioToggle').addEventListener('click', ()=>{ const a=q('introAudio'); if(!a) return; a.muted = !a.muted; q('audioToggle').textContent = a.muted ? '🔈 Mute' : '🔊 Unmute'; q('audioToggle').setAttribute('aria-pressed', String(!a.muted)); try{ if(!a.muted){ a.play(); } else { a.pause(); } }catch(e){} });
+  setTimeout(()=>{ intro.classList.add('fade-out'); setTimeout(()=>{ intro.remove(); hero.style.display='block'; main.style.display='block'; initMap(); if(sessionUser) q('userDisplay').textContent=sessionUser; renderStations(stations); try{ map.invalidateSize(); }catch(e){} },900); }, 5000);
+
+  // apply saved theme
+  if(localStorage.getItem('theme')==='light') document.documentElement.classList.add('light');
+});
+
+/* DOM ready */
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderStations(stations);
+  if(sessionUser){ q('userDisplay').textContent=sessionUser; q('logoutBtn').style.display='inline-block'; }
+  q('applyFiltersBtn').addEventListener('click', applyFilters);
+  q('resetFiltersBtn').addEventListener('click', resetFilters);
+  q('clearBtn').addEventListener('click', ()=>{ q('filterSearch').value=''; resetFilters(); });
+  q('openBookingsBtn').addEventListener('click', ()=>{ if(!sessionUser) openAuth(); else alert('Bookings: ' + ((users[sessionUser]&&users[sessionUser].bookings)? users[sessionUser].bookings.length:0)); });
+  q('heroGetStarted').addEventListener('click', ()=>{ window.scrollTo({top: document.querySelector('main').offsetTop-60, behavior:'smooth'}); openAuth(); });
+  q('heroCreate').addEventListener('click', ()=>{ q('tabRegister').click(); openAuth(); });
+});
+
+/* expose for inline */
+window.openAuth = openAuth;
+window.selectStation = selectStation;
+window.openBooking = openBooking;
+window.focusMapOnSelected = focusMapOnSelected;
+</script>
+<!-- ===== AmpBot Supreme (paste before </body>) ===== -->
+<!-- Floating button -->
+<style>
+/* AmpBot Supreme styles (WhatsApp-like bubbles, mobile-friendly) */
+#ampbot-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(180deg,#050505,#111111);
+  color: #00faff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;cursor:pointer;z-index:2147483646;
+  box-shadow:0 8px 30px rgba(0,160,200,0.12),0 2px 8px rgba(0,0,0,0.6);
+  transition:transform .16s ease;
+}
+#ampbot-btn:active{ transform:scale(.97) }
+
+/* Window */
+#ampbot-window {
+  position: fixed;
+  right: 20px;
+  bottom: 100px;
+  width: 360px;
+  max-width: calc(100% - 48px);
+  height: 520px;
+  max-height: 82vh;
+  background: linear-gradient(180deg,#0c0c0d,#141414);
+  border-radius: 16px;
+  box-shadow:0 12px 40px rgba(0,170,220,0.12);
+  display:none;flex-direction:column;overflow:hidden;z-index:2147483646;
+  border:1px solid rgba(0,170,220,0.08);
+  font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+}
+
+/* header */
+#ampbot-header {
+  display:flex;align-items:center;gap:10px;padding:12px 14px;background:#050607;color:#c9fbff;border-bottom:1px solid rgba(0,170,220,0.06)
+}
+#ampbot-header .title{font-weight:700}
+#ampbot-avatar {
+  width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#071216,#0f1b22);display:flex;align-items:center;justify-content:center;font-size:20px;color:#00faff;
+  box-shadow:0 6px 20px rgba(0,170,220,0.08);
+}
+
+/* messages area */
+#ampbot-messages {
+  flex:1;padding:12px;overflow-y:auto;background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent);
+  -webkit-overflow-scrolling:touch;
+}
+
+/* bubbles */
+.msg {max-width:78%;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.msg.you{align-self:flex-end;align-items:flex-end}
+.msg.bot{align-self:flex-start;align-items:flex-start}
+.bubble {
+  padding:10px 12px;border-radius:16px;line-height:1.3;font-size:14px;
+  box-shadow:0 6px 16px rgba(0,0,0,0.28);
+  word-wrap:break-word;
+}
+.you .bubble { background: linear-gradient(90deg,#00faff,#00c2ff); color:#001; border-bottom-right-radius:4px; border-bottom-left-radius:16px; border-top-right-radius:4px;}
+.bot .bubble { background: linear-gradient(180deg,#0f1518,#0c1012); color:#dff8ff; border-bottom-left-radius:4px; border-bottom-right-radius:16px; border-top-left-radius:4px; }
+
+/* meta row */
+.meta{font-size:11px;color:rgba(255,255,255,0.45);}
+
+/* typing animation */
+.typing { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:12px; background:rgba(255,255,255,0.03);}
+.typing .dot{width:6px;height:6px;border-radius:50%;background:#00faff;opacity:.9;animation:blink 1.2s infinite}
+.typing .dot.d2{animation-delay:.15s}.typing .dot.d3{animation-delay:.28s}
+@keyframes blink { 0%{transform:scale(1);opacity:1}50%{transform:scale(.5);opacity:.35}100%{transform:scale(1);opacity:1} }
+
+/* input area */
+#ampbot-input-area {display:flex;gap:8px;padding:10px;border-top:1px solid rgba(0,170,220,0.04);background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+#ampbot-input {flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);background:#0b0b0c;color:#dff8ff;outline:none;font-size:14px}
+#ampbot-send,#ampbot-voice {background:#00faff;border:none;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:700;color:#001}
+#ampbot-voice{width:48px}
+
+/* suggestion chips */
+#ampbot-suggestions {display:flex;gap:8px;padding:10px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,0.02)}
+.suggestion {background:rgba(255,255,255,0.03);color:#bff6ff;padding:8px 10px;border-radius:999px;cursor:pointer;font-size:13px;border:1px solid rgba(0,170,220,0.04)}
+.suggestion:hover{background:rgba(0,170,220,0.06)}
+
+/* mobile tweaks */
+@media (max-width:520px){
+  #ampbot-window{right:8px;left:8px;width:auto;height:74vh;bottom:18px}
+  #ampbot-btn{right:12px;bottom:14px}
+}
+</style>
+
+<div id="ampbot-btn" title="Ask AmpBot">🤖</div>
+
+<div id="ampbot-window" aria-hidden="true" role="dialog" aria-label="AmpBot chat">
+  <div id="ampbot-header">
+    <div id="ampbot-avatar" aria-hidden="true">A</div>
+    <div>
+      <div class="title">AmpBot</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.55)">Your EV assistant — tap suggestions or speak</div>
+    </div>
+  </div>
+
+  <div id="ampbot-messages" aria-live="polite"></div>
+
+  <div id="ampbot-suggestions" aria-hidden="false">
+    <div class="suggestion">How to book a slot?</div>
+    <div class="suggestion">Pricing details</div>
+    <div class="suggestion">Charging time</div>
+    <div class="suggestion">Supported connectors</div>
+  </div>
+
+  <div id="ampbot-input-area">
+    <input id="ampbot-input" type="text" placeholder="Type your question or press 🎙️" aria-label="Chat input">
+    <button id="ampbot-voice" title="Voice input" aria-label="Voice input">🎙️</button>
+    <button id="ampbot-send" title="Send message" aria-label="Send">Send</button>
+  </div>
+</div>
+
+<script>
+/* AmpBot Supreme JS: voice out (male-preferred), voice in, suggestions, sounds, typing */
+(() => {
+  const btn = document.getElementById('ampbot-btn');
+  const win = document.getElementById('ampbot-window');
+  const messages = document.getElementById('ampbot-messages');
+  const input = document.getElementById('ampbot-input');
+  const sendBtn = document.getElementById('ampbot-send');
+  const voiceBtn = document.getElementById('ampbot-voice');
+  const suggestions = document.getElementById('ampbot-suggestions');
+
+  // Toggle
+  btn.addEventListener('click', () => {
+    const isOpen = win.style.display === 'flex';
+    win.style.display = isOpen ? 'none' : 'flex';
+    win.setAttribute('aria-hidden', String(!isOpen));
+    if (!isOpen) {
+      input.focus();
+      // send a friendly greeting on first open
+      if (!localStorage.getItem('ampbot_seen')) {
+        localStorage.setItem('ampbot_seen', '1');
+        botReply("Hi — I'm AmpBot. Ask me about booking, pricing, charging time, or connectors.");
+      }
+    }
+  });
+
+  // WebAudio for sound effects (no external files)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(type='send') {
+    try {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = (type==='send') ? 'sine' : 'triangle';
+      o.frequency.value = (type==='send') ? 980 : 520;
+      g.gain.value = 0.0001;
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      // ramp quickly
+      g.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+      o.stop(audioCtx.currentTime + 0.23);
+    } catch(e){}
+  }
+
+  // Quick helper to push message bubble
+  function pushMessage(who, text, opts={}) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + (who==='you' ? 'you' : 'bot');
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = text;
+    wrap.appendChild(bubble);
+    if (opts.meta) {
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = opts.meta;
+      wrap.appendChild(meta);
+    }
+    messages.appendChild(wrap);
+    messages.scrollTop = messages.scrollHeight + 200;
+  }
+
+  // Typing indicator
+  function showTyping() {
+    const el = document.createElement('div');
+    el.className = 'msg bot';
+    el.id = 'ampbot-typing';
+    el.innerHTML = '<div class="typing"><div class="dot"></div><div class="dot d2"></div><div class="dot d3"></div></div>';
+    messages.appendChild(el);
+    messages.scrollTop = messages.scrollHeight;
+  }
+  function hideTyping() {
+    const t = document.getElementById('ampbot-typing');
+    if (t) t.remove();
+  }
+
+  // Smart reply engine (expandable)
+  function generateReply(text) {
+    const t = text.toLowerCase().trim();
+    // simple intent matching
+    if (/\b(book|booking|slot|reserve)\b/.test(t)) {
+      return "To book a slot: choose a station from 'Nearby Stations', click Select → Book Slot → choose date & slot → Proceed to Payment. Need me to open the booking area?";
+    }
+    if (/\b(price|cost|rate|charge)\b/.test(t)) {
+      return "Price varies by station. After selecting a station you'll see the ₹/kWh rate. Typical rates range ₹15–₹25/kWh in this demo.";
+    }
+    if (/\b(time|how long|charging time)\b/.test(t)) {
+      return "Fast chargers usually reach 80% in ~30–45 minutes; normal AC chargers can take 3–6 hours depending on battery & kW.";
+    }
+    if (/\b(connector|type 2|ccs|chademo|gb\/t)\b/.test(t)) {
+      return "We list stations with connectors like Type 2, CCS, CHAdeMO, and GB/T. Use filters to find one that matches your vehicle.";
+    }
+    if (/\b(help|support|assist)\b/.test(t)) {
+      return "I can help with booking, pricing, charging times, supported connectors, and account issues. Ask away!";
+    }
+    if (/\b(ev|electric)\b/.test(t)) {
+      return "An EV is an electric vehicle. They charge at public stations like the ones listed here. Want tips on maximizing range?";
+    }
+    // fallback: ask clarifying Q + suggestion to open booking
+    return "I didn't get that exactly — do you want help with booking, pricing, charging time, or connectors? Tip: press one of the suggestion chips below.";
+  }
+
+  // Voice / speech synthesis (select calm male voice if possible)
+  let selectedVoice = null;
+  function pickMaleVoice() {
+    const voices = speechSynthesis.getVoices() || [];
+    // Heuristics: prefer voices with 'Male', 'Google UK English Male', or common male names.
+    const maleCandidates = voices.filter(v => /male|matt|mark|david|daniel|alex|fred|english male|richard|google uk/i.test(v.name + ' ' + v.lang));
+    if (maleCandidates.length) return maleCandidates[0];
+    // fallback: choose a voice whose lang matches user or 'en-US'
+    const enUS = voices.find(v => /en-?us/i.test(v.lang));
+    if (enUS) return enUS;
+    return voices[0] || null;
+  }
+  function ensureVoicesLoaded(callback) {
+    const voices = speechSynthesis.getVoices();
+    if (voices.length) {
+      selectedVoice = pickMaleVoice();
+      if (callback) callback();
+    } else {
+      // wait for voiceschanged
+      speechSynthesis.onvoiceschanged = () => {
+        selectedVoice = pickMaleVoice();
+        if (callback) callback();
+      };
+    }
+  }
+
+  function speak(text, opts={rate:1, pitch:1, volume:1}) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      if (selectedVoice) u.voice = selectedVoice;
+      u.rate = opts.rate || 1;
+      u.pitch = opts.pitch || 1;
+      u.volume = opts.volume || 1;
+      // Mark when speaking to show small UI feedback
+      u.onstart = ()=> {
+        // subtle avatar glow feedback
+        const av = document.getElementById('ampbot-avatar');
+        if (av) av.style.filter = 'drop-shadow(0 0 14px rgba(0,170,220,0.6))';
+      };
+      u.onend = ()=> {
+        const av = document.getElementById('ampbot-avatar');
+        if (av) av.style.filter = '';
+      };
+      speechSynthesis.cancel(); // cancel any previous to keep replies snappy
+      speechSynthesis.speak(u);
+    } catch(e){}
+  }
+
+  ensureVoicesLoaded();
+
+  // Bot reply pipeline (typing, sound, speak)
+  function botReply(text) {
+    // show typing
+    showTyping();
+    // small delay for realism
+    setTimeout(()=> {
+      hideTyping();
+      beep('receive'); // receive sound
+      pushMessage('bot', text);
+      // speak using selected voice (calm male preferred)
+      speak(text, {rate:1, pitch:0.95});
+    }, 900 + Math.min(800, text.length * 12)); // scale with length
+  }
+
+  // handle send
+  function sendUserMessage(txt) {
+    if (!txt || !txt.trim()) return;
+    const message = txt.trim();
+    pushMessage('you', sanitizeHTML(message));
+    input.value = '';
+    beep('send');
+    // auto quick actions: if user asked to open booking, hint
+    const reply = generateReply(message);
+    // show typing and reply
+    showTyping();
+    setTimeout(()=> {
+      hideTyping();
+      botReply(reply);
+    }, 600);
+  }
+
+  // suggestions click
+  suggestions.addEventListener('click', (e) => {
+    const s = e.target;
+    if (s.classList.contains('suggestion')) {
+      const q = s.textContent;
+      sendUserMessage(q);
+    }
+  });
+
+  // send button
+  sendBtn.addEventListener('click', ()=> sendUserMessage(input.value));
+
+  // enter to send
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendUserMessage(input.value);
+    }
+  });
+
+  // voice input (speech-to-text)
+  voiceBtn.addEventListener('click', () => {
+    // request resume audio context for iOS
+    try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){}
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice input is not supported in this browser.');
+      return;
+    }
+    const recog = new SpeechRecognition();
+    recog.lang = 'en-US';
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.start();
+    // visual feedback
+    voiceBtn.textContent = '●';
+    voiceBtn.disabled = true;
+    recog.onresult = (ev) => {
+      const text = ev.results[0][0].transcript;
+      input.value = text;
+      // auto-send the recognized text
+      sendUserMessage(text);
+    };
+    recog.onerror = (err) => {
+      console.warn('Voice error', err);
+    };
+    recog.onend = () => {
+      voiceBtn.textContent = '🎙️';
+      voiceBtn.disabled = false;
+    };
+  });
+
+  // small sanitization helper to prevent injection when inserting HTML
+  function sanitizeHTML(str) {
+    const tmp = document.createElement('div');
+    tmp.textContent = str;
+    return tmp.innerHTML;
+  }
+
+  // small initial welcome
+  function initialWelcome() {
+    if (!localStorage.getItem('ampbot_welcomed')) {
+      localStorage.setItem('ampbot_welcomed','1');
+      setTimeout(()=> botReply("Welcome! I'm AmpBot — I can help with booking, payments, charging times, and connector types. Try: 'How to book a slot?'"), 1000);
+    }
+  }
+
+  // ensure suggestions show contextually (update depending on map/booking)
+  function updateSuggestions(customList) {
+    const list = customList || ['How to book a slot?','Pricing details','Charging time','Supported connectors'];
+    suggestions.innerHTML = '';
+    list.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'suggestion';
+      el.textContent = t;
+      suggestions.appendChild(el);
+    });
+  }
+
+  // expose small api to page (useful if you want to programmatically send)
+  window.AmpBot = {
+    send: sendUserMessage,
+    reply: botReply,
+    updateSuggestions,
+    open: () => { win.style.display='flex'; win.setAttribute('aria-hidden','false'); input.focus(); },
+    close: () => { win.style.display='none'; win.setAttribute('aria-hidden','true'); }
+  };
+
+  // init
+  setTimeout(()=> {
+    ensureVoicesLoaded();
+    initialWelcome();
+    updateSuggestions();
+  }, 400);
+
+})();
+</script>
+<!-- ===== end AmpBot Supreme ===== -->
+
+</body>
+</html>
