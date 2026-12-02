@@ -1,119 +1,112 @@
-# 🚗 AmpPark – Smart EV Charging Station Booking System
+<div align="center">
 
-A web-based EV Charging Assistance Platform designed to help Electric Vehicle (EV) users locate nearby charging stations, reserve charging slots, simulate payments, and manage bookings through a responsive and user-friendly interface.
+# ⚡ AmpPark
+### **Smart EV Charging Station Locator & Slot Booking Platform**
 
----
+*An interactive geospatial web application that helps Electric Vehicle (EV) drivers discover nearby charging stations, reserve charging slots in advance, generate downloadable payment receipts, and get instant support via **AmpBot**.*
 
-## 📌 Project Overview
+<p>
+  <a href="https://bhoomika-modagi.github.io/amp-park/">
+    <img src="https://img.shields.io/badge/Live_Demo-Launch_AmpPark-10B981?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Demo" />
+  </a>
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" />
+  <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" />
+  <img src="https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/Leaflet.js-OpenStreetMap-199900?style=for-the-badge&logo=leaflet&logoColor=white" alt="Leaflet.js" />
+</p>
 
-AmpPark is a frontend-based prototype developed to simplify the EV charging experience. The application integrates interactive maps, charging slot booking, payment simulation, booking history, and an intelligent chatbot to provide users with a seamless charging workflow.
+[🌐 Live App](https://bhoomika-modagi.github.io/amp-park/) • [✨ Core Features](#-core-features) • [🏗️ Architecture](#%EF%B8%8F-layered-architecture) • [📂 Project Structure](#-project-structure) • [🚀 Quick Start](#-quick-start)
 
-This project was developed as an academic mini project using modern web technologies.
-
----
-
-## ✨ Key Features
-
-- 🔍 Search nearby EV charging stations
-- 🗺️ Interactive map using Leaflet.js
-- 📅 Advance charging slot booking
-- 💳 Mock payment system with downloadable receipt
-- 👤 User profile management
-- 📜 Booking history
-- ⭐ Reward points system
-- 🤖 AmpBot chatbot for user assistance
-- 📱 Responsive and user-friendly interface
+</div>
 
 ---
 
-## 🛠️ Technologies Used
+### ✨ Core Features
 
-- HTML5
-- CSS3
-- JavaScript (ES6)
-- Leaflet.js
-- OpenStreetMap API
-- Local Storage
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🗺️ Geospatial Discovery & Booking</h3>
+      <ul>
+        <li><b>Interactive Station Map:</b> Real-time EV station markers powered by <b>Leaflet.js</b> and <b>OpenStreetMap</b>.</li>
+        <li><b>Smart Search & Filters:</b> Filter nearby stations by availability, connector type, and distance.</li>
+        <li><b>Advance Slot Reservation:</b> Select preferred charging time slots to eliminate station wait times.</li>
+        <li><b>Booking History:</b> Track active, upcoming, and completed charging sessions in one dashboard.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>💳 Payments, Rewards & AI Assistant</h3>
+      <ul>
+        <li><b>Simulated Checkout & Receipts:</b> Complete mock payments and generate downloadable digital receipts.</li>
+        <li><b>AmpBot Chat Assistant:</b> Built-in conversational assistant for station queries, booking guidance, and FAQs.</li>
+        <li><b>EV Driver Profile & Rewards:</b> Manage user preferences and earn loyalty reward points per booking.</li>
+        <li><b>Responsive PWA Experience:</b> Mobile-first interface with client-side persistence via <code>localStorage</code>.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 📂 Project Structure
+### 🏗️ Layered Architecture
 
-```
+<pre>
+┌────────────────────────────────────────────────────────────────┐
+│  Presentation & UI Layer   │  Responsive HTML5, CSS3 &amp; PWA UI  │
+├────────────────────────────────────────────────────────────────┤
+│  Mapping &amp; Geospatial      │  Leaflet.js + OpenStreetMap API   │
+├────────────────────────────────────────────────────────────────┤
+│  Business Logic Layer      │  Slot Booking, AmpBot &amp; Rewards   │
+├────────────────────────────────────────────────────────────────┤
+│  Client Persistence Layer  │  Browser LocalStorage State Engine│
+└────────────────────────────────────────────────────────────────┘
+</pre>
+
+---
+
+### 📂 Project Structure
+
+<pre>
 amp-park/
-│── index.html
-│── docs/
-│   ├── Project Report
-│   └── Project Presentation
-└── README.md
-```
+├── index.html                  # Main single-page application entry point
+├── docs/                       # Technical documentation &amp; presentation deck
+│   ├── Project Report          # Detailed architecture &amp; system design report
+│   └── Project Presentation    # Project overview slides
+└── README.md                   # Project documentation
+</pre>
 
 ---
 
-## ⚙️ Functional Modules
+### 🚀 Quick Start
 
-- User Authentication
-- Charging Station Search
-- Slot Booking
-- Mock Payment Module
-- Booking History
-- User Profile Dashboard
-- AmpBot Chat Assistant
+#### Option 1: Try the Live Deployment
+Open **[https://bhoomika-modagi.github.io/amp-park/](https://bhoomika-modagi.github.io/amp-park/)** directly in any desktop or mobile browser.
 
----
-
-## 🏗️ System Architecture
-
-The project follows a layered architecture consisting of:
-
-- Presentation Layer
-- User Interface Layer
-- Business Logic Layer
-- Data Layer (Local Storage)
-- Mapping Layer (Leaflet.js & OpenStreetMap API)
+#### Option 2: Run Locally
+<pre>
+git clone https://github.com/bhoomika-modagi/amp-park.git
+cd amp-park
+python3 -m http.server 8080
+</pre>
+Visit **`http://localhost:8080`** in your browser.
 
 ---
 
-## 🚀 Future Enhancements
+### 🔮 Roadmap & Future Enhancements
 
-- User authentication with secure login
-- Backend integration
-- MySQL or MongoDB database
-- Live charging station availability
-- Online payment gateway
-- IoT-enabled charger monitoring
-- Mobile application
-- Push notifications
-- AI-based route optimization
+- [ ] **Full-Stack Backend & Database:** Migrate from `localStorage` to a Node.js / Spring Boot REST API backed by MySQL or MongoDB.
+- [ ] **Live OCPP Telemetry:** Real-time IoT charger status, kWh consumption tracking, and dynamic pricing.
+- [ ] **Payment Gateway & Alerts:** Razorpay/Stripe checkout integration with push/SMS charging completion alerts.
 
 ---
 
-## 🎯 Project Objectives
+<div align="center">
 
-- Help users locate nearby EV charging stations.
-- Reduce waiting time through advance slot booking.
-- Provide a simple and responsive booking experience.
-- Simulate secure payment workflow.
-- Improve user convenience with chatbot assistance.
+### 👩‍💻 Built by **Bhoomika Modagi**
+*Final-Year B.E. Computer Science & Engineering (2027) • Akshaya Institute of Technology, Tumkuru*
 
----
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/bhoomika-modagi)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/bhoomika-modagi)
+[![Email](https://img.shields.io/badge/Email-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:bhoomikamodagi26@gmail.com)
 
-## 📚 Academic Purpose
-
-This project was developed as an academic mini project to demonstrate frontend web development concepts, interactive mapping, booking workflows, responsive UI design, and client-side data management.
-
----
-
-## 👩‍💻 Developed By
-
-**Bhoomika Modagi**  
-Final Year B.E. Computer Science Engineering  
-Akshaya Institute of Technology, Tumakuru
-
----
-
-## 📄 License
-
-This project is intended for educational and academic purposes only.
-
-⭐ If you like this project, consider giving it a Star on GitHub!
+</div>
